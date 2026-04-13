@@ -1,0 +1,1324 @@
+git commit<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PrestaShop Product Card Explorer</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=DM+Sans:wght@400;500;700&family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&family=Outfit:wght@300;400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,400&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --ui-bg: #0e0e10;
+    --ui-surface: #18181b;
+    --ui-surface-2: #222225;
+    --ui-border: #2e2e33;
+    --ui-text: #e4e4e7;
+    --ui-text-dim: #8b8b94;
+    --ui-accent: #a78bfa;
+    --ui-accent-dim: #7c3aed;
+    --ui-success: #34d399;
+    --ui-warn: #fbbf24;
+    --ui-radius: 8px;
+    --font-ui: 'DM Sans', system-ui, sans-serif;
+    --font-mono: 'Space Mono', 'SF Mono', monospace;
+  }
+
+  html { font-size: 15px; }
+
+  body {
+    font-family: var(--font-ui);
+    background: var(--ui-bg);
+    color: var(--ui-text);
+    min-height: 100vh;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    grid-template-columns: 340px 1fr;
+    grid-template-areas:
+      "header header"
+      "controls preview"
+      "prompt prompt";
+  }
+
+  /* ─── HEADER ─── */
+  .header {
+    grid-area: header;
+    padding: 20px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--ui-border);
+    background: var(--ui-surface);
+  }
+  .header h1 {
+    font-size: 1.15rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  .header h1 span { color: var(--ui-accent); }
+  .header-meta {
+    font-size: 0.78rem;
+    color: var(--ui-text-dim);
+    font-family: var(--font-mono);
+  }
+
+  /* ─── CONTROLS PANEL ─── */
+  .controls {
+    grid-area: controls;
+    background: var(--ui-surface);
+    border-right: 1px solid var(--ui-border);
+    overflow-y: auto;
+    padding: 0;
+  }
+  .controls::-webkit-scrollbar { width: 4px; }
+  .controls::-webkit-scrollbar-thumb { background: var(--ui-border); border-radius: 2px; }
+
+  .ctrl-section {
+    border-bottom: 1px solid var(--ui-border);
+    padding: 16px 20px;
+  }
+  .ctrl-section-title {
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--ui-text-dim);
+    margin-bottom: 14px;
+  }
+
+  /* Preset buttons */
+  .presets {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .preset-btn {
+    flex: 1;
+    min-width: 90px;
+    padding: 10px 8px;
+    border: 2px solid var(--ui-border);
+    border-radius: var(--ui-radius);
+    background: var(--ui-surface-2);
+    color: var(--ui-text);
+    font-family: var(--font-ui);
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: center;
+  }
+  .preset-btn:hover { border-color: var(--ui-accent-dim); background: #1e1e22; }
+  .preset-btn.active {
+    border-color: var(--ui-accent);
+    background: rgba(167, 139, 250, 0.1);
+    color: var(--ui-accent);
+  }
+
+  /* Control rows */
+  .ctrl-row {
+    margin-bottom: 14px;
+  }
+  .ctrl-row:last-child { margin-bottom: 0; }
+  .ctrl-label {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.78rem;
+    color: var(--ui-text-dim);
+    margin-bottom: 6px;
+  }
+  .ctrl-value {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--ui-accent);
+  }
+
+  input[type="range"] {
+    -webkit-appearance: none;
+    width: 100%;
+    height: 4px;
+    background: var(--ui-border);
+    border-radius: 2px;
+    outline: none;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px;
+    height: 16px;
+    background: var(--ui-accent);
+    border-radius: 50%;
+    cursor: pointer;
+    border: 2px solid var(--ui-bg);
+  }
+
+  select {
+    width: 100%;
+    padding: 8px 10px;
+    background: var(--ui-surface-2);
+    border: 1px solid var(--ui-border);
+    border-radius: 6px;
+    color: var(--ui-text);
+    font-family: var(--font-ui);
+    font-size: 0.82rem;
+    cursor: pointer;
+    outline: none;
+  }
+  select:focus { border-color: var(--ui-accent-dim); }
+
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 0;
+  }
+  .toggle-row span {
+    font-size: 0.82rem;
+  }
+  .toggle {
+    width: 38px;
+    height: 20px;
+    background: var(--ui-border);
+    border-radius: 10px;
+    cursor: pointer;
+    position: relative;
+    transition: background 0.2s;
+    border: none;
+  }
+  .toggle::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 14px;
+    height: 14px;
+    background: var(--ui-text-dim);
+    border-radius: 50%;
+    transition: all 0.2s;
+  }
+  .toggle.on { background: var(--ui-accent-dim); }
+  .toggle.on::after { left: 21px; background: var(--ui-accent); }
+
+  .color-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .color-swatch {
+    width: 28px;
+    height: 28px;
+    border-radius: 6px;
+    border: 2px solid var(--ui-border);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .color-swatch:hover { transform: scale(1.15); }
+  .color-swatch.active { border-color: var(--ui-accent); box-shadow: 0 0 0 2px rgba(167,139,250,0.3); }
+
+  /* ─── PREVIEW AREA ─── */
+  .preview {
+    grid-area: preview;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 40px;
+    overflow-y: auto;
+    position: relative;
+    background:
+      radial-gradient(circle at 20% 30%, rgba(167,139,250,0.03) 0%, transparent 50%),
+      radial-gradient(circle at 80% 70%, rgba(52,211,153,0.02) 0%, transparent 50%),
+      var(--ui-bg);
+  }
+
+  .preview-label {
+    position: absolute;
+    top: 16px;
+    left: 24px;
+    font-size: 0.7rem;
+    font-family: var(--font-mono);
+    color: var(--ui-text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+  }
+
+  .cards-container {
+    display: flex;
+    gap: 32px;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  /* ─── PROMPT OUTPUT ─── */
+  .prompt-area {
+    grid-area: prompt;
+    background: var(--ui-surface);
+    border-top: 1px solid var(--ui-border);
+    padding: 16px 28px;
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+  }
+  .prompt-text {
+    flex: 1;
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    line-height: 1.6;
+    color: var(--ui-text-dim);
+    max-height: 120px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+  }
+  .copy-btn {
+    padding: 8px 18px;
+    background: var(--ui-accent-dim);
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    font-family: var(--font-ui);
+    font-size: 0.78rem;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.2s;
+    flex-shrink: 0;
+  }
+  .copy-btn:hover { background: var(--ui-accent); }
+  .copy-btn.copied { background: var(--ui-success); }
+
+  /* ═══════════════════════════════════════════════
+     PRODUCT CARD BASE
+     ═══════════════════════════════════════════════ */
+  .product-card {
+    transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .product-card .card-image-wrap {
+    position: relative;
+    overflow: hidden;
+    background: #f0f0f0;
+  }
+  .product-card .card-image-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .product-card:hover .card-image-wrap img {
+    transform: scale(1.05);
+  }
+
+  .card-badge {
+    position: absolute;
+    z-index: 2;
+    font-weight: 700;
+  }
+
+  .card-body { position: relative; }
+  .card-brand { text-transform: uppercase; letter-spacing: 0.08em; }
+  .card-title { font-weight: 600; }
+  .card-prices { display: flex; align-items: baseline; gap: 8px; }
+  .card-price-current { font-weight: 700; }
+  .card-price-old { text-decoration: line-through; }
+  .card-rating { display: flex; align-items: center; gap: 4px; }
+  .card-star { color: #fbbf24; }
+
+  .card-variants {
+    display: flex;
+    gap: 6px;
+  }
+  .variant-dot {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 2px solid transparent;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .variant-dot:hover { transform: scale(1.2); }
+
+  .card-action-btn {
+    cursor: pointer;
+    font-weight: 600;
+    transition: all 0.25s;
+    border: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .card-wishlist {
+    position: absolute;
+    z-index: 3;
+    background: none;
+    border: none;
+    cursor: pointer;
+    font-size: 1.2rem;
+    transition: all 0.2s;
+    line-height: 1;
+  }
+  .card-wishlist:hover { transform: scale(1.2); }
+
+  /* Quick-view overlay */
+  .card-quickview {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.4);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity 0.3s;
+    z-index: 2;
+  }
+  .product-card:hover .card-quickview { opacity: 1; }
+  .card-quickview span {
+    padding: 10px 24px;
+    border-radius: 4px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+
+  /* ═══════════════════════════════════════════════
+     VARIATION 1 — EDITORIAL LUXURY
+     ═══════════════════════════════════════════════ */
+  .card-editorial {
+    width: 300px;
+    background: #faf9f6;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  .card-editorial .card-image-wrap {
+    height: 380px;
+    background: #edeae4;
+  }
+
+  .card-editorial .card-badge {
+    top: 16px;
+    left: 16px;
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-size: 0.82rem;
+    color: #1a1a1a;
+    background: rgba(250,249,246,0.92);
+    padding: 4px 14px;
+    letter-spacing: 0.04em;
+  }
+
+  .card-editorial .card-wishlist {
+    top: 16px;
+    right: 16px;
+    color: #8a8680;
+  }
+  .card-editorial .card-wishlist:hover { color: #c9544a; }
+
+  .card-editorial .card-quickview span {
+    background: rgba(250,249,246,0.95);
+    color: #1a1a1a;
+    font-family: 'DM Sans', sans-serif;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    font-size: 0.72rem;
+  }
+
+  .card-editorial .card-body {
+    padding: 20px 4px 24px;
+  }
+
+  .card-editorial .card-brand {
+    font-size: 0.65rem;
+    color: #8a8680;
+    letter-spacing: 0.14em;
+    margin-bottom: 6px;
+  }
+
+  .card-editorial .card-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: #1a1a1a;
+    line-height: 1.3;
+    margin-bottom: 12px;
+  }
+
+  .card-editorial .card-prices {
+    margin-bottom: 10px;
+  }
+  .card-editorial .card-price-current {
+    font-size: 1.05rem;
+    color: #1a1a1a;
+    letter-spacing: -0.01em;
+  }
+  .card-editorial .card-price-old {
+    font-size: 0.82rem;
+    color: #b8b3ac;
+  }
+
+  .card-editorial .card-rating {
+    margin-bottom: 14px;
+    font-size: 0.72rem;
+    color: #b8b3ac;
+  }
+
+  .card-editorial .card-variants {
+    margin-bottom: 16px;
+  }
+  .card-editorial .variant-dot {
+    border-color: #e0ddd7;
+  }
+
+  .card-editorial .card-action-btn {
+    width: 100%;
+    padding: 13px;
+    background: #1a1a1a;
+    color: #faf9f6;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+  }
+  .card-editorial .card-action-btn:hover {
+    background: #333;
+  }
+
+  /* Divider line before body */
+  .card-editorial .card-body::before {
+    content: '';
+    display: block;
+    width: 32px;
+    height: 1px;
+    background: #c9c4bc;
+    margin-bottom: 16px;
+  }
+
+  /* ═══════════════════════════════════════════════
+     VARIATION 2 — NEO-BRUTALIST
+     ═══════════════════════════════════════════════ */
+  .card-brutalist {
+    width: 300px;
+    background: #f5f0e8;
+    border: 3px solid #1a1a1a;
+    font-family: 'Syne', sans-serif;
+    box-shadow: 8px 8px 0 #1a1a1a;
+  }
+  .card-brutalist:hover {
+    box-shadow: 12px 12px 0 #1a1a1a;
+    transform: translate(-2px, -2px);
+  }
+
+  .card-brutalist .card-image-wrap {
+    height: 320px;
+    border-bottom: 3px solid #1a1a1a;
+    background: #e8e0d0;
+  }
+  .card-brutalist:hover .card-image-wrap img {
+    transform: scale(1.08) rotate(-1deg);
+  }
+
+  .card-brutalist .card-badge {
+    top: -2px;
+    right: -2px;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.75rem;
+    color: #f5f0e8;
+    background: #e63946;
+    padding: 6px 14px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .card-brutalist .card-wishlist {
+    bottom: 12px;
+    right: 12px;
+    color: #1a1a1a;
+    background: #f5f0e8;
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 2px solid #1a1a1a;
+    font-size: 1rem;
+  }
+
+  .card-brutalist .card-quickview {
+    background: rgba(26,26,26,0.6);
+  }
+  .card-brutalist .card-quickview span {
+    background: #f5f0e8;
+    color: #1a1a1a;
+    font-family: 'Space Mono', monospace;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    font-size: 0.78rem;
+    border: 2px solid #1a1a1a;
+    border-radius: 0;
+  }
+
+  .card-brutalist .card-body {
+    padding: 16px 16px 18px;
+  }
+
+  .card-brutalist .card-brand {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.62rem;
+    color: #e63946;
+    letter-spacing: 0.12em;
+    margin-bottom: 4px;
+    font-weight: 700;
+  }
+
+  .card-brutalist .card-title {
+    font-size: 1.35rem;
+    font-weight: 800;
+    color: #1a1a1a;
+    line-height: 1.15;
+    margin-bottom: 10px;
+    text-transform: uppercase;
+    letter-spacing: -0.02em;
+  }
+
+  .card-brutalist .card-prices {
+    margin-bottom: 8px;
+    gap: 10px;
+  }
+  .card-brutalist .card-price-current {
+    font-family: 'Space Mono', monospace;
+    font-size: 1.3rem;
+    color: #1a1a1a;
+  }
+  .card-brutalist .card-price-old {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.88rem;
+    color: #8a8680;
+    text-decoration: line-through;
+    text-decoration-color: #e63946;
+    text-decoration-thickness: 3px;
+  }
+
+  .card-brutalist .card-rating {
+    margin-bottom: 12px;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.72rem;
+  }
+
+  .card-brutalist .card-variants {
+    margin-bottom: 14px;
+  }
+  .card-brutalist .variant-dot {
+    border-radius: 0;
+    border: 2px solid #1a1a1a;
+    width: 18px;
+    height: 18px;
+  }
+
+  .card-brutalist .card-action-btn {
+    width: 100%;
+    padding: 14px;
+    background: #1a1a1a;
+    color: #f5f0e8;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.82rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    font-weight: 700;
+    border-radius: 0;
+  }
+  .card-brutalist .card-action-btn:hover {
+    background: #e63946;
+    color: #f5f0e8;
+  }
+
+  /* ═══════════════════════════════════════════════
+     VARIATION 3 — SOFT ORGANIC
+     ═══════════════════════════════════════════════ */
+  .card-organic {
+    width: 300px;
+    background: #ffffff;
+    border-radius: 24px;
+    font-family: 'Outfit', sans-serif;
+    box-shadow:
+      0 1px 2px rgba(0,0,0,0.04),
+      0 4px 12px rgba(0,0,0,0.04),
+      0 16px 40px rgba(0,0,0,0.06);
+    overflow: hidden;
+  }
+  .card-organic:hover {
+    box-shadow:
+      0 1px 2px rgba(0,0,0,0.04),
+      0 8px 20px rgba(0,0,0,0.06),
+      0 24px 56px rgba(0,0,0,0.1);
+    transform: translateY(-6px);
+  }
+
+  .card-organic .card-image-wrap {
+    height: 340px;
+    border-radius: 24px 24px 0 0;
+    background: linear-gradient(135deg, #fce4ec, #e8eaf6);
+  }
+
+  .card-organic .card-badge {
+    top: 14px;
+    left: 14px;
+    font-size: 0.72rem;
+    color: #fff;
+    background: linear-gradient(135deg, #f48fb1, #ce93d8);
+    padding: 5px 14px;
+    border-radius: 20px;
+    letter-spacing: 0.02em;
+    font-family: 'Outfit', sans-serif;
+  }
+
+  .card-organic .card-wishlist {
+    top: 14px;
+    right: 14px;
+    color: rgba(255,255,255,0.8);
+    background: rgba(255,255,255,0.25);
+    backdrop-filter: blur(8px);
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1rem;
+  }
+  .card-organic .card-wishlist:hover {
+    background: rgba(255,255,255,0.5);
+    color: #e91e63;
+  }
+
+  .card-organic .card-quickview {
+    background: rgba(255,255,255,0.3);
+    backdrop-filter: blur(6px);
+  }
+  .card-organic .card-quickview span {
+    background: rgba(255,255,255,0.9);
+    color: #37474f;
+    border-radius: 20px;
+    font-family: 'Outfit', sans-serif;
+    font-size: 0.82rem;
+  }
+
+  .card-organic .card-body {
+    padding: 20px 22px 24px;
+  }
+
+  .card-organic .card-brand {
+    font-size: 0.68rem;
+    color: #b0aeb8;
+    letter-spacing: 0.1em;
+    margin-bottom: 4px;
+    font-weight: 500;
+  }
+
+  .card-organic .card-title {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: #2d2d3a;
+    line-height: 1.35;
+    margin-bottom: 10px;
+  }
+
+  .card-organic .card-prices {
+    margin-bottom: 8px;
+  }
+  .card-organic .card-price-current {
+    font-size: 1.15rem;
+    color: #2d2d3a;
+    font-weight: 700;
+  }
+  .card-organic .card-price-old {
+    font-size: 0.82rem;
+    color: #c5c3cc;
+  }
+
+  .card-organic .card-rating {
+    margin-bottom: 14px;
+    font-size: 0.75rem;
+    color: #b0aeb8;
+  }
+
+  .card-organic .card-variants {
+    margin-bottom: 16px;
+  }
+  .card-organic .variant-dot {
+    border-color: rgba(0,0,0,0.08);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  }
+
+  .card-organic .card-action-btn {
+    width: 100%;
+    padding: 14px;
+    background: linear-gradient(135deg, #7c4dff, #b388ff);
+    color: #fff;
+    font-family: 'Outfit', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 600;
+    border-radius: 14px;
+    letter-spacing: 0.02em;
+  }
+  .card-organic .card-action-btn:hover {
+    background: linear-gradient(135deg, #651fff, #7c4dff);
+    box-shadow: 0 6px 20px rgba(124,77,255,0.3);
+  }
+
+  /* ─── VARIATION LABELS ─── */
+  .card-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+  }
+  .card-label {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    color: var(--ui-text-dim);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    text-align: center;
+  }
+  .card-label strong {
+    color: var(--ui-text);
+    font-weight: 700;
+    display: block;
+    font-size: 0.76rem;
+    margin-bottom: 2px;
+  }
+
+  /* ─── SVG PRODUCT ILLUSTRATIONS ─── */
+  .product-svg {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* ─── ANIMATIONS ─── */
+  @keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .card-wrapper {
+    animation: fadeInUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  }
+  .card-wrapper:nth-child(1) { animation-delay: 0.1s; }
+  .card-wrapper:nth-child(2) { animation-delay: 0.25s; }
+  .card-wrapper:nth-child(3) { animation-delay: 0.4s; }
+
+  /* ─── BG COLOR OPTIONS ─── */
+  .preview.bg-light { background: #f5f0e8; }
+  .preview.bg-dark {
+    background:
+      radial-gradient(circle at 20% 30%, rgba(167,139,250,0.03) 0%, transparent 50%),
+      radial-gradient(circle at 80% 70%, rgba(52,211,153,0.02) 0%, transparent 50%),
+      var(--ui-bg);
+  }
+  .preview.bg-warm { background: #faf5ef; }
+  .preview.bg-cool { background: #eef1f6; }
+
+  /* ─── RESPONSIVE ─── */
+  @media (max-width: 1100px) {
+    body {
+      grid-template-columns: 1fr;
+      grid-template-rows: auto auto 1fr auto;
+      grid-template-areas:
+        "header"
+        "controls"
+        "preview"
+        "prompt";
+    }
+    .controls {
+      border-right: none;
+      border-bottom: 1px solid var(--ui-border);
+      max-height: 280px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0;
+    }
+    .ctrl-section { flex: 1; min-width: 240px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ─── HEADER ─── -->
+<header class="header">
+  <h1><span>PrestaShop</span> Product Card Explorer</h1>
+  <span class="header-meta">3 variations &middot; live preview</span>
+</header>
+
+<!-- ─── CONTROLS ─── -->
+<aside class="controls">
+
+  <div class="ctrl-section">
+    <div class="ctrl-section-title">Design Presets</div>
+    <div class="presets">
+      <button class="preset-btn active" data-preset="balanced" onclick="applyPreset('balanced')">Balanced</button>
+      <button class="preset-btn" data-preset="compact" onclick="applyPreset('compact')">Compact</button>
+      <button class="preset-btn" data-preset="immersive" onclick="applyPreset('immersive')">Immersive</button>
+      <button class="preset-btn" data-preset="minimal" onclick="applyPreset('minimal')">Minimal</button>
+    </div>
+  </div>
+
+  <div class="ctrl-section">
+    <div class="ctrl-section-title">Product Data</div>
+    <div class="ctrl-row">
+      <div class="ctrl-label">Product Name<span class="ctrl-value" id="val-name"></span></div>
+      <select id="ctrl-product" onchange="state.product = this.value; updateAll()">
+        <option value="sneaker">Premium Sneaker</option>
+        <option value="watch">Automatic Watch</option>
+        <option value="bag">Leather Tote Bag</option>
+        <option value="headphones">Wireless Headphones</option>
+      </select>
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl-label">Price<span class="ctrl-value" id="val-price"></span></div>
+      <input type="range" id="ctrl-price" min="19" max="499" value="149" oninput="state.price = +this.value; updateAll()">
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl-label">Discount %<span class="ctrl-value" id="val-discount"></span></div>
+      <input type="range" id="ctrl-discount" min="0" max="60" value="20" oninput="state.discount = +this.value; updateAll()">
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl-label">Rating<span class="ctrl-value" id="val-rating"></span></div>
+      <input type="range" id="ctrl-rating" min="0" max="50" value="43" oninput="state.rating = +this.value; updateAll()">
+    </div>
+  </div>
+
+  <div class="ctrl-section">
+    <div class="ctrl-section-title">Layout & Sizing</div>
+    <div class="ctrl-row">
+      <div class="ctrl-label">Card Width<span class="ctrl-value" id="val-width"></span></div>
+      <input type="range" id="ctrl-width" min="220" max="400" value="300" oninput="state.cardWidth = +this.value; updateAll()">
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl-label">Image Height<span class="ctrl-value" id="val-imgheight"></span></div>
+      <input type="range" id="ctrl-imgheight" min="180" max="480" value="340" oninput="state.imageHeight = +this.value; updateAll()">
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl-label">Body Padding<span class="ctrl-value" id="val-padding"></span></div>
+      <input type="range" id="ctrl-padding" min="8" max="32" value="20" oninput="state.bodyPadding = +this.value; updateAll()">
+    </div>
+    <div class="ctrl-row">
+      <div class="ctrl-label">Border Radius<span class="ctrl-value" id="val-radius"></span></div>
+      <input type="range" id="ctrl-radius" min="0" max="32" value="0" oninput="state.borderRadius = +this.value; updateAll()">
+    </div>
+  </div>
+
+  <div class="ctrl-section">
+    <div class="ctrl-section-title">Features</div>
+    <div class="toggle-row">
+      <span>Show Badge</span>
+      <button class="toggle on" id="tog-badge" onclick="toggleBtn(this, 'showBadge')"></button>
+    </div>
+    <div class="toggle-row">
+      <span>Show Wishlist</span>
+      <button class="toggle on" id="tog-wishlist" onclick="toggleBtn(this, 'showWishlist')"></button>
+    </div>
+    <div class="toggle-row">
+      <span>Show Quick View</span>
+      <button class="toggle on" id="tog-quickview" onclick="toggleBtn(this, 'showQuickview')"></button>
+    </div>
+    <div class="toggle-row">
+      <span>Show Rating</span>
+      <button class="toggle on" id="tog-rating" onclick="toggleBtn(this, 'showRating')"></button>
+    </div>
+    <div class="toggle-row">
+      <span>Show Variants</span>
+      <button class="toggle on" id="tog-variants" onclick="toggleBtn(this, 'showVariants')"></button>
+    </div>
+    <div class="toggle-row">
+      <span>Show CTA Button</span>
+      <button class="toggle on" id="tog-cta" onclick="toggleBtn(this, 'showCta')"></button>
+    </div>
+  </div>
+
+  <div class="ctrl-section">
+    <div class="ctrl-section-title">Preview Background</div>
+    <div class="color-row">
+      <div class="color-swatch active" style="background:#0e0e10;" data-bg="dark" onclick="setBg(this,'dark')"></div>
+      <div class="color-swatch" style="background:#f5f0e8;" data-bg="light" onclick="setBg(this,'light')"></div>
+      <div class="color-swatch" style="background:#faf5ef;" data-bg="warm" onclick="setBg(this,'warm')"></div>
+      <div class="color-swatch" style="background:#eef1f6;" data-bg="cool" onclick="setBg(this,'cool')"></div>
+    </div>
+  </div>
+
+</aside>
+
+<!-- ─── PREVIEW ─── -->
+<main class="preview bg-dark" id="preview">
+  <div class="preview-label">Live Preview</div>
+  <div class="cards-container" id="cards-container"></div>
+</main>
+
+<!-- ─── PROMPT OUTPUT ─── -->
+<footer class="prompt-area">
+  <div class="prompt-text" id="prompt-output">Adjust controls to generate a prompt...</div>
+  <button class="copy-btn" id="copy-btn" onclick="copyPrompt()">Copy Prompt</button>
+</footer>
+
+<script>
+// ═══════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════
+
+const DEFAULTS = {
+  product: 'sneaker',
+  price: 149,
+  discount: 20,
+  rating: 43,
+  cardWidth: 300,
+  imageHeight: 340,
+  bodyPadding: 20,
+  borderRadius: 0,
+  showBadge: true,
+  showWishlist: true,
+  showQuickview: true,
+  showRating: true,
+  showVariants: true,
+  showCta: true,
+};
+
+const state = { ...DEFAULTS };
+
+const PRODUCTS = {
+  sneaker: {
+    brand: 'URBAN STRIDE',
+    name: 'Aero Runner\u2009X',
+    colors: ['#2d2d2d', '#c9544a', '#4a7c59', '#e8d5b7'],
+    badgeText: 'New Season',
+    svg: `<svg viewBox="0 0 200 160" width="140" xmlns="http://www.w3.org/2000/svg">
+      <ellipse cx="100" cy="130" rx="80" ry="10" fill="rgba(0,0,0,0.1)"/>
+      <path d="M30 100 Q30 70 60 65 L140 55 Q170 52 175 70 L180 90 Q182 105 165 108 L35 115 Q28 116 30 100Z" fill="#37474f" stroke="#263238" stroke-width="1.5"/>
+      <path d="M60 65 Q85 58 110 60 L140 55" fill="none" stroke="#78909c" stroke-width="1.5"/>
+      <path d="M175 70 L180 85 Q175 95 165 95 L155 92" fill="#e53935" stroke="none"/>
+      <circle cx="75" cy="82" r="4" fill="#fff" opacity="0.3"/>
+      <circle cx="95" cy="78" r="4" fill="#fff" opacity="0.3"/>
+      <circle cx="115" cy="74" r="4" fill="#fff" opacity="0.3"/>
+      <path d="M35 108 L165 100 Q170 102 168 108 L35 115Z" fill="#e0e0e0" stroke="#bdbdbd" stroke-width="0.5"/>
+      <path d="M35 115 L168 108 L170 112 L36 118Z" fill="#f5f5f5"/>
+    </svg>`
+  },
+  watch: {
+    brand: 'HOROLOGICAL CO',
+    name: 'Meridian Automatic',
+    colors: ['#1a1a1a', '#8b6914', '#c0c0c0'],
+    badgeText: 'Limited Edition',
+    svg: `<svg viewBox="0 0 200 200" width="120" xmlns="http://www.w3.org/2000/svg">
+      <rect x="88" y="10" width="24" height="30" rx="4" fill="#90a4ae"/>
+      <rect x="88" y="160" width="24" height="30" rx="4" fill="#90a4ae"/>
+      <circle cx="100" cy="100" r="70" fill="#e0e0e0" stroke="#90a4ae" stroke-width="3"/>
+      <circle cx="100" cy="100" r="62" fill="#fafafa"/>
+      <circle cx="100" cy="100" r="58" fill="none" stroke="#e0e0e0" stroke-width="1"/>
+      ${[...Array(12)].map((_,i) => {
+        const a = (i*30-90)*Math.PI/180;
+        const r1 = i%3===0 ? 48 : 52;
+        return `<line x1="${100+r1*Math.cos(a)}" y1="${100+r1*Math.sin(a)}" x2="${100+56*Math.cos(a)}" y2="${100+56*Math.sin(a)}" stroke="#455a64" stroke-width="${i%3===0?2:1}"/>`;
+      }).join('')}
+      <line x1="100" y1="100" x2="100" y2="55" stroke="#263238" stroke-width="3" stroke-linecap="round"/>
+      <line x1="100" y1="100" x2="130" y2="85" stroke="#263238" stroke-width="2" stroke-linecap="round"/>
+      <line x1="100" y1="100" x2="110" y2="120" stroke="#e53935" stroke-width="1" stroke-linecap="round"/>
+      <circle cx="100" cy="100" r="4" fill="#263238"/>
+      <rect x="170" y="92" width="12" height="16" rx="2" fill="#90a4ae"/>
+    </svg>`
+  },
+  bag: {
+    brand: 'ATELIER CRAFT',
+    name: 'Riviera Leather Tote',
+    colors: ['#6d4c2e', '#1a1a1a', '#c9a87c'],
+    badgeText: 'Handcrafted',
+    svg: `<svg viewBox="0 0 180 200" width="120" xmlns="http://www.w3.org/2000/svg">
+      <ellipse cx="90" cy="185" rx="60" ry="8" fill="rgba(0,0,0,0.08)"/>
+      <path d="M55 55 Q55 25 90 25 Q125 25 125 55" fill="none" stroke="#5d4037" stroke-width="4" stroke-linecap="round"/>
+      <rect x="30" y="55" width="120" height="120" rx="6" fill="#8d6e63"/>
+      <rect x="30" y="55" width="120" height="120" rx="6" fill="url(#bagGrad)" opacity="0.3"/>
+      <line x1="90" y1="55" x2="90" y2="175" stroke="#6d4c41" stroke-width="1.5" opacity="0.4"/>
+      <rect x="70" y="52" width="40" height="12" rx="2" fill="#6d4c41"/>
+      <circle cx="90" cy="58" r="3" fill="#d7ccc8"/>
+      <rect x="35" y="130" width="110" height="1" fill="#6d4c41" opacity="0.3"/>
+      <defs><linearGradient id="bagGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient></defs>
+    </svg>`
+  },
+  headphones: {
+    brand: 'SONIQ LABS',
+    name: 'Aura Pro Wireless',
+    colors: ['#1a1a1a', '#e0e0e0', '#1565c0'],
+    badgeText: 'Best Seller',
+    svg: `<svg viewBox="0 0 200 200" width="120" xmlns="http://www.w3.org/2000/svg">
+      <path d="M50 110 Q50 50 100 40 Q150 50 150 110" fill="none" stroke="#424242" stroke-width="8" stroke-linecap="round"/>
+      <rect x="30" y="100" width="28" height="55" rx="14" fill="#616161"/>
+      <rect x="33" y="103" width="22" height="49" rx="11" fill="#424242"/>
+      <rect x="142" y="100" width="28" height="55" rx="14" fill="#616161"/>
+      <rect x="145" y="103" width="22" height="49" rx="11" fill="#424242"/>
+      <ellipse cx="44" cy="127" rx="6" ry="14" fill="#757575" opacity="0.5"/>
+      <ellipse cx="156" cy="127" rx="6" ry="14" fill="#757575" opacity="0.5"/>
+      <circle cx="100" cy="40" r="3" fill="#e53935"/>
+    </svg>`
+  }
+};
+
+// ═══════════════════════════════════════════════
+// PRESETS
+// ═══════════════════════════════════════════════
+
+const PRESETS = {
+  balanced: { cardWidth: 300, imageHeight: 340, bodyPadding: 20, borderRadius: 0, discount: 20, showBadge: true, showWishlist: true, showQuickview: true, showRating: true, showVariants: true, showCta: true },
+  compact: { cardWidth: 240, imageHeight: 240, bodyPadding: 12, borderRadius: 4, discount: 15, showBadge: true, showWishlist: true, showQuickview: false, showRating: false, showVariants: true, showCta: true },
+  immersive: { cardWidth: 360, imageHeight: 440, bodyPadding: 24, borderRadius: 0, discount: 30, showBadge: true, showWishlist: true, showQuickview: true, showRating: true, showVariants: true, showCta: true },
+  minimal: { cardWidth: 280, imageHeight: 320, bodyPadding: 16, borderRadius: 0, discount: 0, showBadge: false, showWishlist: false, showQuickview: false, showRating: false, showVariants: false, showCta: true },
+};
+
+function applyPreset(name) {
+  const p = PRESETS[name];
+  Object.assign(state, p);
+  syncControls();
+  updateAll();
+  document.querySelectorAll('.preset-btn').forEach(b => b.classList.toggle('active', b.dataset.preset === name));
+}
+
+function syncControls() {
+  document.getElementById('ctrl-width').value = state.cardWidth;
+  document.getElementById('ctrl-imgheight').value = state.imageHeight;
+  document.getElementById('ctrl-padding').value = state.bodyPadding;
+  document.getElementById('ctrl-radius').value = state.borderRadius;
+  document.getElementById('ctrl-discount').value = state.discount;
+  // Toggles
+  ['badge','wishlist','quickview','rating','variants','cta'].forEach(k => {
+    const key = 'show' + k.charAt(0).toUpperCase() + k.slice(1);
+    const btn = document.getElementById('tog-' + k);
+    btn.classList.toggle('on', state[key]);
+  });
+}
+
+function toggleBtn(el, key) {
+  state[key] = !state[key];
+  el.classList.toggle('on', state[key]);
+  document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+  updateAll();
+}
+
+function setBg(el, bg) {
+  document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('active'));
+  el.classList.add('active');
+  const preview = document.getElementById('preview');
+  preview.className = 'preview bg-' + bg;
+}
+
+// ═══════════════════════════════════════════════
+// RENDER
+// ═══════════════════════════════════════════════
+
+function renderStars(rating) {
+  const full = Math.floor(rating / 10);
+  const half = (rating % 10) >= 5 ? 1 : 0;
+  const empty = 5 - full - half;
+  return '<span class="card-star">' + '\u2605'.repeat(full) + (half ? '\u00BD' : '') + '</span>' +
+    '<span style="opacity:0.3">' + '\u2606'.repeat(empty) + '</span>' +
+    ' <span style="opacity:0.6">(' + (rating / 10).toFixed(1) + ')</span>';
+}
+
+function renderCard(variation) {
+  const p = PRODUCTS[state.product];
+  const currentPrice = state.discount > 0 ? (state.price * (1 - state.discount / 100)).toFixed(2) : state.price.toFixed(2);
+  const cls = variation === 'editorial' ? 'card-editorial' : variation === 'brutalist' ? 'card-brutalist' : 'card-organic';
+
+  // Override border-radius for editorial and brutalist based on state
+  let cardStyle = `width:${state.cardWidth}px;`;
+  if (variation === 'editorial') {
+    cardStyle += `border-radius:${state.borderRadius}px;`;
+  } else if (variation === 'brutalist') {
+    cardStyle += `border-radius:${state.borderRadius}px;`;
+  } else {
+    cardStyle += `border-radius:${Math.max(state.borderRadius, 16)}px;`;
+  }
+
+  let imgStyle = `height:${state.imageHeight}px;`;
+  if (variation === 'organic') {
+    imgStyle += `border-radius:${Math.max(state.borderRadius, 16)}px ${Math.max(state.borderRadius, 16)}px 0 0;`;
+  }
+
+  const bodyStyle = `padding:${state.bodyPadding}px ${variation === 'editorial' ? '4' : state.bodyPadding}px ${state.bodyPadding + 4}px;`;
+
+  // Build SVG placeholder
+  const bgColors = {
+    editorial: '#edeae4',
+    brutalist: '#e8e0d0',
+    organic: variation === 'organic' ? 'linear-gradient(135deg, #fce4ec, #e8eaf6)' : '#f0f0f0'
+  };
+
+  let html = `<div class="product-card ${cls}" style="${cardStyle}">`;
+
+  // Image area
+  html += `<div class="card-image-wrap" style="${imgStyle}; background:${bgColors[variation] || '#f0f0f0'};">`;
+  html += `<div class="product-svg">${p.svg}</div>`;
+
+  // Badge
+  if (state.showBadge) {
+    html += `<span class="card-badge">${p.badgeText}</span>`;
+  }
+
+  // Wishlist
+  if (state.showWishlist) {
+    html += `<button class="card-wishlist">\u2661</button>`;
+  }
+
+  // Quick view
+  if (state.showQuickview) {
+    html += `<div class="card-quickview"><span>Quick View</span></div>`;
+  }
+
+  html += `</div>`; // close image-wrap
+
+  // Body
+  html += `<div class="card-body" style="${bodyStyle}">`;
+  html += `<div class="card-brand">${p.brand}</div>`;
+  html += `<div class="card-title">${p.name}</div>`;
+
+  // Prices
+  html += `<div class="card-prices">`;
+  html += `<span class="card-price-current">\u20AC${currentPrice}</span>`;
+  if (state.discount > 0) {
+    html += `<span class="card-price-old">\u20AC${state.price.toFixed(2)}</span>`;
+  }
+  html += `</div>`;
+
+  // Rating
+  if (state.showRating) {
+    html += `<div class="card-rating">${renderStars(state.rating)}</div>`;
+  }
+
+  // Variants
+  if (state.showVariants) {
+    html += `<div class="card-variants">`;
+    p.colors.forEach(c => {
+      html += `<div class="variant-dot" style="background:${c};"></div>`;
+    });
+    html += `</div>`;
+  }
+
+  // CTA
+  if (state.showCta) {
+    html += `<button class="card-action-btn">`;
+    if (variation === 'editorial') html += 'Add to Bag';
+    else if (variation === 'brutalist') html += 'ADD TO CART \u2192';
+    else html += 'Add to Cart';
+    html += `</button>`;
+  }
+
+  html += `</div>`; // close body
+  html += `</div>`; // close card
+
+  return html;
+}
+
+function renderPreview() {
+  const container = document.getElementById('cards-container');
+  const variations = ['editorial', 'brutalist', 'organic'];
+  const labels = {
+    editorial: { title: 'Editorial Luxury', desc: 'Serif type \u00b7 Warm neutrals \u00b7 Understated' },
+    brutalist: { title: 'Neo-Brutalist', desc: 'Thick borders \u00b7 Bold type \u00b7 Stark offsets' },
+    organic: { title: 'Soft Organic', desc: 'Rounded \u00b7 Gradients \u00b7 Elevated shadows' },
+  };
+
+  container.innerHTML = variations.map(v => `
+    <div class="card-wrapper">
+      ${renderCard(v)}
+      <div class="card-label">
+        <strong>${labels[v].title}</strong>
+        ${labels[v].desc}
+      </div>
+    </div>
+  `).join('');
+}
+
+// ═══════════════════════════════════════════════
+// PROMPT
+// ═══════════════════════════════════════════════
+
+function updatePrompt() {
+  const p = PRODUCTS[state.product];
+  const parts = [];
+
+  parts.push(`Design a product card for a PrestaShop storefront showing "${p.name}" by ${p.brand} priced at \u20AC${state.price}`);
+
+  if (state.discount > 0) {
+    parts.push(`with a ${state.discount}% discount (sale price \u20AC${(state.price * (1 - state.discount / 100)).toFixed(2)})`);
+  }
+
+  // Describe each variation's key traits based on current state
+  const variationDescriptions = [];
+
+  // Editorial
+  variationDescriptions.push(`\n\nVariation 1 \u2014 Editorial Luxury:\n- Typography: Cormorant Garamond serif headings, DM Sans body\n- Palette: warm ivory (#faf9f6), charcoal (#1a1a1a), muted stone accents\n- Card width: ${state.cardWidth}px, image height: ${state.imageHeight}px\n- Thin decorative divider line above product info\n- Full-width dark CTA button with wide letter-spacing\n- ${state.showQuickview ? 'Frosted glass quick-view overlay on hover' : 'No quick-view overlay'}`);
+
+  // Brutalist
+  variationDescriptions.push(`\n\nVariation 2 \u2014 Neo-Brutalist:\n- Typography: Syne 800 uppercase headings, Space Mono monospace prices\n- Palette: parchment (#f5f0e8), black (#1a1a1a), red accent (#e63946)\n- 3px solid black border with ${state.borderRadius > 0 ? state.borderRadius + 'px radius' : 'sharp corners'}\n- Hard 8px offset box-shadow, shifting on hover\n- Square color variant swatches (not circles)\n- Strikethrough old price with thick red line`);
+
+  // Organic
+  variationDescriptions.push(`\n\nVariation 3 \u2014 Soft Organic:\n- Typography: Outfit 600 headings, rounded feel\n- Palette: pure white card, pastel pink-to-lavender image background\n- ${Math.max(state.borderRadius, 16)}px border-radius, multi-layer soft shadow\n- Gradient purple CTA with hover glow effect\n- Frosted glass wishlist button with backdrop-blur\n- Floats upward 6px on hover`);
+
+  const featureNotes = [];
+  if (!state.showBadge) featureNotes.push('no product badge');
+  if (!state.showWishlist) featureNotes.push('no wishlist icon');
+  if (!state.showQuickview) featureNotes.push('no quick-view overlay');
+  if (!state.showRating) featureNotes.push('no star rating');
+  if (!state.showVariants) featureNotes.push('no color variant swatches');
+  if (!state.showCta) featureNotes.push('no add-to-cart button');
+
+  if (featureNotes.length > 0) {
+    parts.push(`.\n\nDisabled features: ${featureNotes.join(', ')}`);
+  }
+
+  parts.push(variationDescriptions.join(''));
+
+  parts.push(`\n\nAll cards use BEM class naming compatible with PrestaShop's .product-miniature pattern. Image area uses a placeholder SVG illustration. Each variation should feel like a completely different design language while displaying identical product data.`);
+
+  document.getElementById('prompt-output').textContent = parts.join('');
+}
+
+function updateValueLabels() {
+  document.getElementById('val-price').textContent = '\u20AC' + state.price;
+  document.getElementById('val-discount').textContent = state.discount + '%';
+  document.getElementById('val-rating').textContent = (state.rating / 10).toFixed(1);
+  document.getElementById('val-width').textContent = state.cardWidth + 'px';
+  document.getElementById('val-imgheight').textContent = state.imageHeight + 'px';
+  document.getElementById('val-padding').textContent = state.bodyPadding + 'px';
+  document.getElementById('val-radius').textContent = state.borderRadius + 'px';
+}
+
+function updateAll() {
+  updateValueLabels();
+  renderPreview();
+  updatePrompt();
+}
+
+// ═══════════════════════════════════════════════
+// COPY
+// ═══════════════════════════════════════════════
+
+function copyPrompt() {
+  const text = document.getElementById('prompt-output').textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = document.getElementById('copy-btn');
+    btn.textContent = 'Copied!';
+    btn.classList.add('copied');
+    setTimeout(() => { btn.textContent = 'Copy Prompt'; btn.classList.remove('copied'); }, 1800);
+  });
+}
+
+// ═══════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════
+
+updateAll();
+</script>
+</body>
+</html>
