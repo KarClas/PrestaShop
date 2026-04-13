@@ -1,0 +1,35 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "filepath=\"$TOOL_INPUT_FILE_PATH\"; if [[ \"$filepath\" == *.php ]]; then php vendor/bin/php-cs-fixer fix \"$filepath\" --quiet --config=.php-cs-fixer.dist.php 2>/dev/null; fi"
+          }
+        ]
+      },
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "filepath=\"$TOOL_INPUT_FILE_PATH\"; if [[ \"$filepath\" == *.php ]]; then php vendor/bin/phpstan analyse --no-progress --error-format=raw \"$filepath\" 2>/dev/null | head -20; fi"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "filepath=\"$TOOL_INPUT_FILE_PATH\"; case \"$filepath\" in *.env|*.env.*) echo 'BLOCKED: Do not edit environment files directly' >&2; exit 1;; *composer.lock|*package-lock.json) echo 'BLOCKED: Do not edit lock files directly — use package manager' >&2; exit 1;; esac"
+          }
+        ]
+      }
+    ]
+  }
+}
