@@ -1,4 +1,4 @@
-git commit<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -291,7 +291,11 @@ git commit<!DOCTYPE html>
      PRODUCT CARD BASE
      ═══════════════════════════════════════════════ */
   .product-card {
-    transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+    transition:
+      width 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+      border-radius 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+      box-shadow 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+      transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
     position: relative;
     overflow: hidden;
   }
@@ -300,6 +304,10 @@ git commit<!DOCTYPE html>
     position: relative;
     overflow: hidden;
     background: #f0f0f0;
+    transition:
+      height 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+      border-radius 0.35s cubic-bezier(0.16, 1, 0.3, 1),
+      background 0.35s cubic-bezier(0.16, 1, 0.3, 1);
   }
   .product-card .card-image-wrap img {
     width: 100%;
@@ -318,7 +326,10 @@ git commit<!DOCTYPE html>
     font-weight: 700;
   }
 
-  .card-body { position: relative; }
+  .card-body {
+    position: relative;
+    transition: padding 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+  }
   .card-brand { text-transform: uppercase; letter-spacing: 0.08em; }
   .card-title { font-weight: 600; }
   .card-prices { display: flex; align-items: baseline; gap: 8px; }
@@ -800,6 +811,43 @@ git commit<!DOCTYPE html>
     align-items: center;
     justify-content: center;
   }
+  .product-svg svg {
+    transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.2s ease;
+  }
+
+  .card-badge,
+  .card-wishlist,
+  .card-quickview,
+  .card-rating,
+  .card-variants,
+  .card-action-btn {
+    transition:
+      opacity 0.24s ease,
+      transform 0.24s ease,
+      max-height 0.24s ease,
+      margin 0.24s ease;
+    transform-origin: top center;
+  }
+  .card-rating,
+  .card-variants,
+  .card-action-btn {
+    overflow: hidden;
+  }
+  .card-rating { max-height: 48px; }
+  .card-variants { max-height: 40px; }
+  .card-action-btn { max-height: 64px; }
+  .feature-faded {
+    opacity: 0 !important;
+    transform: translateY(-6px) scale(0.98);
+    pointer-events: none;
+  }
+  .feature-collapsed {
+    opacity: 0 !important;
+    transform: translateY(-8px);
+    max-height: 0 !important;
+    margin-bottom: 0 !important;
+    pointer-events: none;
+  }
 
   /* ─── ANIMATIONS ─── */
   @keyframes fadeInUp {
@@ -1125,118 +1173,149 @@ function renderStars(rating) {
     ' <span style="opacity:0.6">(' + (rating / 10).toFixed(1) + ')</span>';
 }
 
-function renderCard(variation) {
-  const p = PRODUCTS[state.product];
-  const currentPrice = state.discount > 0 ? (state.price * (1 - state.discount / 100)).toFixed(2) : state.price.toFixed(2);
-  const cls = variation === 'editorial' ? 'card-editorial' : variation === 'brutalist' ? 'card-brutalist' : 'card-organic';
+const VARIATIONS = ['editorial', 'brutalist', 'organic'];
+const VARIATION_META = {
+  editorial: {
+    className: 'card-editorial',
+    title: 'Editorial Luxury',
+    desc: 'Serif type \u00b7 Warm neutrals \u00b7 Understated',
+    cta: 'Add to Bag',
+    imageBg: '#edeae4',
+  },
+  brutalist: {
+    className: 'card-brutalist',
+    title: 'Neo-Brutalist',
+    desc: 'Thick borders \u00b7 Bold type \u00b7 Stark offsets',
+    cta: 'ADD TO CART \u2192',
+    imageBg: '#e8e0d0',
+  },
+  organic: {
+    className: 'card-organic',
+    title: 'Soft Organic',
+    desc: 'Rounded \u00b7 Gradients \u00b7 Elevated shadows',
+    cta: 'Add to Cart',
+    imageBg: 'linear-gradient(135deg, #fce4ec, #e8eaf6)',
+  },
+};
 
-  // Override border-radius for editorial and brutalist based on state
-  let cardStyle = `width:${state.cardWidth}px;`;
-  if (variation === 'editorial') {
-    cardStyle += `border-radius:${state.borderRadius}px;`;
-  } else if (variation === 'brutalist') {
-    cardStyle += `border-radius:${state.borderRadius}px;`;
-  } else {
-    cardStyle += `border-radius:${Math.max(state.borderRadius, 16)}px;`;
+const previewRefs = {};
+let updateFrame = null;
+
+function getCardRadius(variation) {
+  return variation === 'organic' ? Math.max(state.borderRadius, 16) : state.borderRadius;
+}
+
+function setFeatureState(el, visible, hiddenClass) {
+  el.classList.toggle(hiddenClass, !visible);
+  el.setAttribute('aria-hidden', String(!visible));
+}
+
+function renderCardShell(variation) {
+  const meta = VARIATION_META[variation];
+  return `
+    <div class="card-wrapper" data-variation="${variation}">
+      <div class="product-card ${meta.className}">
+        <div class="card-image-wrap">
+          <div class="product-svg"></div>
+          <span class="card-badge"></span>
+          <button type="button" class="card-wishlist" aria-label="Add to wishlist">\u2661</button>
+          <div class="card-quickview"><span>Quick View</span></div>
+        </div>
+        <div class="card-body">
+          <div class="card-brand"></div>
+          <div class="card-title"></div>
+          <div class="card-prices">
+            <span class="card-price-current"></span>
+            <span class="card-price-old"></span>
+          </div>
+          <div class="card-rating"></div>
+          <div class="card-variants"></div>
+          <button type="button" class="card-action-btn">${meta.cta}</button>
+        </div>
+      </div>
+      <div class="card-label">
+        <strong>${meta.title}</strong>
+        ${meta.desc}
+      </div>
+    </div>
+  `;
+}
+
+function ensurePreviewStructure() {
+  if (Object.keys(previewRefs).length) {
+    return;
   }
 
-  let imgStyle = `height:${state.imageHeight}px;`;
-  if (variation === 'organic') {
-    imgStyle += `border-radius:${Math.max(state.borderRadius, 16)}px ${Math.max(state.borderRadius, 16)}px 0 0;`;
+  const container = document.getElementById('cards-container');
+  container.innerHTML = VARIATIONS.map(renderCardShell).join('');
+
+  container.querySelectorAll('.card-wrapper').forEach(wrapper => {
+    const variation = wrapper.dataset.variation;
+    previewRefs[variation] = {
+      card: wrapper.querySelector('.product-card'),
+      imageWrap: wrapper.querySelector('.card-image-wrap'),
+      productSvg: wrapper.querySelector('.product-svg'),
+      badge: wrapper.querySelector('.card-badge'),
+      wishlist: wrapper.querySelector('.card-wishlist'),
+      quickview: wrapper.querySelector('.card-quickview'),
+      body: wrapper.querySelector('.card-body'),
+      brand: wrapper.querySelector('.card-brand'),
+      title: wrapper.querySelector('.card-title'),
+      currentPrice: wrapper.querySelector('.card-price-current'),
+      oldPrice: wrapper.querySelector('.card-price-old'),
+      rating: wrapper.querySelector('.card-rating'),
+      variants: wrapper.querySelector('.card-variants'),
+      cta: wrapper.querySelector('.card-action-btn'),
+      productKey: null,
+    };
+  });
+}
+
+function updateCard(variation) {
+  const refs = previewRefs[variation];
+  const product = PRODUCTS[state.product];
+  const currentPrice = state.discount > 0
+    ? (state.price * (1 - state.discount / 100)).toFixed(2)
+    : state.price.toFixed(2);
+  const radius = getCardRadius(variation);
+  const horizontalPadding = variation === 'editorial' ? 4 : state.bodyPadding;
+  const meta = VARIATION_META[variation];
+
+  refs.card.style.width = `${state.cardWidth}px`;
+  refs.card.style.borderRadius = `${radius}px`;
+  refs.imageWrap.style.height = `${state.imageHeight}px`;
+  refs.imageWrap.style.background = meta.imageBg;
+  refs.imageWrap.style.borderRadius = variation === 'organic'
+    ? `${radius}px ${radius}px 0 0`
+    : '';
+  refs.body.style.padding = `${state.bodyPadding}px ${horizontalPadding}px ${state.bodyPadding + 4}px`;
+
+  refs.currentPrice.textContent = `\u20AC${currentPrice}`;
+  refs.oldPrice.textContent = `\u20AC${state.price.toFixed(2)}`;
+  refs.oldPrice.style.display = state.discount > 0 ? '' : 'none';
+
+  refs.rating.innerHTML = renderStars(state.rating);
+
+  if (refs.productKey !== state.product) {
+    refs.productSvg.innerHTML = product.svg;
+    refs.brand.textContent = product.brand;
+    refs.title.textContent = product.name;
+    refs.badge.textContent = product.badgeText;
+    refs.variants.innerHTML = product.colors.map(color => `<div class="variant-dot" style="background:${color};"></div>`).join('');
+    refs.productKey = state.product;
   }
 
-  const bodyStyle = `padding:${state.bodyPadding}px ${variation === 'editorial' ? '4' : state.bodyPadding}px ${state.bodyPadding + 4}px;`;
-
-  // Build SVG placeholder
-  const bgColors = {
-    editorial: '#edeae4',
-    brutalist: '#e8e0d0',
-    organic: variation === 'organic' ? 'linear-gradient(135deg, #fce4ec, #e8eaf6)' : '#f0f0f0'
-  };
-
-  let html = `<div class="product-card ${cls}" style="${cardStyle}">`;
-
-  // Image area
-  html += `<div class="card-image-wrap" style="${imgStyle}; background:${bgColors[variation] || '#f0f0f0'};">`;
-  html += `<div class="product-svg">${p.svg}</div>`;
-
-  // Badge
-  if (state.showBadge) {
-    html += `<span class="card-badge">${p.badgeText}</span>`;
-  }
-
-  // Wishlist
-  if (state.showWishlist) {
-    html += `<button class="card-wishlist">\u2661</button>`;
-  }
-
-  // Quick view
-  if (state.showQuickview) {
-    html += `<div class="card-quickview"><span>Quick View</span></div>`;
-  }
-
-  html += `</div>`; // close image-wrap
-
-  // Body
-  html += `<div class="card-body" style="${bodyStyle}">`;
-  html += `<div class="card-brand">${p.brand}</div>`;
-  html += `<div class="card-title">${p.name}</div>`;
-
-  // Prices
-  html += `<div class="card-prices">`;
-  html += `<span class="card-price-current">\u20AC${currentPrice}</span>`;
-  if (state.discount > 0) {
-    html += `<span class="card-price-old">\u20AC${state.price.toFixed(2)}</span>`;
-  }
-  html += `</div>`;
-
-  // Rating
-  if (state.showRating) {
-    html += `<div class="card-rating">${renderStars(state.rating)}</div>`;
-  }
-
-  // Variants
-  if (state.showVariants) {
-    html += `<div class="card-variants">`;
-    p.colors.forEach(c => {
-      html += `<div class="variant-dot" style="background:${c};"></div>`;
-    });
-    html += `</div>`;
-  }
-
-  // CTA
-  if (state.showCta) {
-    html += `<button class="card-action-btn">`;
-    if (variation === 'editorial') html += 'Add to Bag';
-    else if (variation === 'brutalist') html += 'ADD TO CART \u2192';
-    else html += 'Add to Cart';
-    html += `</button>`;
-  }
-
-  html += `</div>`; // close body
-  html += `</div>`; // close card
-
-  return html;
+  setFeatureState(refs.badge, state.showBadge, 'feature-faded');
+  setFeatureState(refs.wishlist, state.showWishlist, 'feature-faded');
+  setFeatureState(refs.quickview, state.showQuickview, 'feature-faded');
+  setFeatureState(refs.rating, state.showRating, 'feature-collapsed');
+  setFeatureState(refs.variants, state.showVariants, 'feature-collapsed');
+  setFeatureState(refs.cta, state.showCta, 'feature-collapsed');
 }
 
 function renderPreview() {
-  const container = document.getElementById('cards-container');
-  const variations = ['editorial', 'brutalist', 'organic'];
-  const labels = {
-    editorial: { title: 'Editorial Luxury', desc: 'Serif type \u00b7 Warm neutrals \u00b7 Understated' },
-    brutalist: { title: 'Neo-Brutalist', desc: 'Thick borders \u00b7 Bold type \u00b7 Stark offsets' },
-    organic: { title: 'Soft Organic', desc: 'Rounded \u00b7 Gradients \u00b7 Elevated shadows' },
-  };
-
-  container.innerHTML = variations.map(v => `
-    <div class="card-wrapper">
-      ${renderCard(v)}
-      <div class="card-label">
-        <strong>${labels[v].title}</strong>
-        ${labels[v].desc}
-      </div>
-    </div>
-  `).join('');
+  ensurePreviewStructure();
+  VARIATIONS.forEach(updateCard);
 }
 
 // ═══════════════════════════════════════════════
@@ -1285,6 +1364,7 @@ function updatePrompt() {
 }
 
 function updateValueLabels() {
+  document.getElementById('val-name').textContent = PRODUCTS[state.product].name;
   document.getElementById('val-price').textContent = '\u20AC' + state.price;
   document.getElementById('val-discount').textContent = state.discount + '%';
   document.getElementById('val-rating').textContent = (state.rating / 10).toFixed(1);
@@ -1294,10 +1374,27 @@ function updateValueLabels() {
   document.getElementById('val-radius').textContent = state.borderRadius + 'px';
 }
 
-function updateAll() {
+function flushUpdates() {
+  updateFrame = null;
   updateValueLabels();
   renderPreview();
   updatePrompt();
+}
+
+function updateAll(immediate = false) {
+  if (immediate) {
+    if (updateFrame !== null) {
+      cancelAnimationFrame(updateFrame);
+    }
+    flushUpdates();
+    return;
+  }
+
+  if (updateFrame !== null) {
+    return;
+  }
+
+  updateFrame = requestAnimationFrame(flushUpdates);
 }
 
 // ═══════════════════════════════════════════════
@@ -1318,7 +1415,7 @@ function copyPrompt() {
 // INIT
 // ═══════════════════════════════════════════════
 
-updateAll();
+updateAll(true);
 </script>
 </body>
 </html>
